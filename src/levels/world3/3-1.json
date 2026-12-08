@@ -63,7 +63,7 @@
     { "type": "enemy.walker", "x": 33, "y": 9 },
     { "type": "pad.boost", "x": 37, "y": 8, "vx": 390, "vy": -540 },
     { "type": "enemy.drone", "x": 38, "y": 4, "dx": 5, "dy": 0, "speed": 95 },
-    { "type": "shard.data", "x": 43, "y": 6 },
+    { "type": "shard.data", "x": 41, "y": 9 },
     { "type": "shard.data", "x": 45, "y": 4 },
     { "type": "enemy.hopper", "x": 48, "y": 4 },
     { "type": "coin", "x": 49, "y": 4 },

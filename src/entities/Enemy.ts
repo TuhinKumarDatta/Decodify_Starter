@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 
+export type StompOutcome = 'killed' | 'damaged' | 'ignored';
+
 /**
  * Base class for anything the player can stomp.
  *
@@ -33,12 +35,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   protected abstract tick(time: number, delta: number): void;
 
   /**
-   * Handle a stomp from the player. Returns true if the enemy was defeated.
-   * Multi-HP bosses override this to survive hits until HP reaches 0.
+   * Handle a stomp from the player.
+   * Multi-HP bosses override this to return 'damaged' or 'ignored'.
    */
-  takeStomp(): boolean {
+  takeStomp(): StompOutcome {
     this.kill();
-    return true;
+    return 'killed';
   }
 
   /** Stomped: flatten, fade, then remove. */

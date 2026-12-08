@@ -1,6 +1,6 @@
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
-import { Enemy } from '@/entities/Enemy';
+import { Enemy, type StompOutcome } from '@/entities/Enemy';
 import { sfx } from '@/systems/SoundManager';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -37,7 +37,7 @@ export class BossCore extends Enemy {
     if (this.body.blocked.right) this.dir = -1;
 
     const scene = this.scene as GameScene;
-    if (scene.level) {
+    if (this.body.blocked.down && scene.level) {
       const aheadX = this.x + this.dir * (this.body.halfWidth + 8);
       const footY = this.body.bottom + 6;
       if (!scene.level.isSolidAt(aheadX, footY)) this.dir *= -1;
@@ -60,9 +60,9 @@ export class BossCore extends Enemy {
     }
   }
 
-  override takeStomp(): boolean {
+  override takeStomp(): StompOutcome {
     const now = this.scene.time.now;
-    if (!this.alive || now < this.invulnUntil) return false;
+    if (!this.alive || now < this.invulnUntil) return 'ignored';
 
     this.hp = Math.max(0, this.hp - 1);
     this.invulnUntil = now + 550;
@@ -79,11 +79,11 @@ export class BossCore extends Enemy {
       scene.unlockGates(this.gateChannel);
       bus.emit('toast', { text: `${this.bossName} DECODED! Exit unlocked!` });
       this.kill();
-      return true;
+      return 'killed';
     }
 
     bus.emit('boss:changed', { name: this.bossName, hp: this.hp, maxHp: this.maxHp });
     bus.emit('toast', { text: `${this.bossName} integrity: ${this.hp}/${this.maxHp}` });
-    return false;
+    return 'damaged';
   }
 }

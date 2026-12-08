@@ -63,6 +63,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return time < this.invulnUntil;
   }
 
+  grantBriefInvuln(time: number, durationMs: number): void {
+    this.invulnUntil = Math.max(this.invulnUntil, time + durationMs);
+  }
+
   override update(time: number, delta: number): void {
     if (this.dead) return;
 

@@ -41,6 +41,10 @@ class GameState {
   private committedPickups = new Set<string>();
   /** Pickups collected since the last checkpoint (respawn on death). */
   private pendingPickups = new Set<string>();
+  private committedCoins = 0;
+  private committedScore = 0;
+  private committedShards = 0;
+  private committedLevelCoins = 0;
 
   startRun(levelId: string): void {
     this.lives = 3;
@@ -53,6 +57,10 @@ class GameState {
     this.committedKeycards.clear();
     this.committedPickups.clear();
     this.pendingPickups.clear();
+    this.committedCoins = 0;
+    this.committedScore = 0;
+    this.committedShards = 0;
+    this.committedLevelCoins = 0;
     this.startLevel(levelId, true);
   }
 
@@ -60,10 +68,10 @@ class GameState {
   startLevel(levelId: string, forceReset = false): void {
     const switching = forceReset || this.currentLevelId !== levelId;
     this.currentLevelId = levelId;
-    this.levelCoins = 0;
     this.pendingPickups.clear();
 
     if (switching) {
+      this.levelCoins = 0;
       this.checkpoint = null;
       this.levelDeaths = 0;
       this.lastDeathCause = 'unknown';
@@ -71,8 +79,18 @@ class GameState {
       this.keycards.clear();
       this.committedKeycards.clear();
       this.committedPickups.clear();
+      this.committedCoins = this.coins;
+      this.committedScore = this.score;
+      this.committedShards = this.shards;
+      this.committedLevelCoins = 0;
     } else {
       this.keycards = new Set(this.committedKeycards);
+      this.coins = this.committedCoins;
+      this.score = this.committedScore;
+      this.shards = this.committedShards;
+      this.levelCoins = this.committedLevelCoins;
+      bus.emit('coins:changed', { coins: this.coins });
+      bus.emit('score:changed', { score: this.score });
     }
 
     bus.emit('keycard:changed', { keys: [...this.keycards] });
@@ -86,6 +104,10 @@ class GameState {
     for (const id of this.pendingPickups) this.committedPickups.add(id);
     this.pendingPickups.clear();
     for (const key of this.keycards) this.committedKeycards.add(key);
+    this.committedCoins = this.coins;
+    this.committedScore = this.score;
+    this.committedShards = this.shards;
+    this.committedLevelCoins = this.levelCoins;
     bus.emit('checkpoint:saved', { x, y });
     return true;
   }
@@ -148,6 +170,10 @@ class GameState {
     this.committedKeycards.clear();
     this.committedPickups.clear();
     this.pendingPickups.clear();
+    this.committedCoins = 0;
+    this.committedScore = 0;
+    this.committedShards = 0;
+    this.committedLevelCoins = 0;
     this.currentLevelId = '';
   }
 }

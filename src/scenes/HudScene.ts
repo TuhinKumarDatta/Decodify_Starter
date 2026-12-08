@@ -6,6 +6,7 @@ import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { sfx } from '@/systems/SoundManager';
 import { TouchControls } from '@/ui/TouchControls';
+import type { GameScene } from '@/scenes/GameScene';
 
 function formatTimer(ms: number): string {
   const sec = Math.floor(ms / 1000);
@@ -83,22 +84,22 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.comboText = this.add
-      .text(GAME.WIDTH / 2 + 40, 62, '', {
+      .text(GAME.WIDTH - 24, 62, '', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         fontStyle: 'bold',
         color: '#ffd166',
       })
-      .setOrigin(0.5, 0)
+      .setOrigin(1, 0)
       .setDepth(DEPTH.hud);
 
     this.keycardText = this.add
-      .text(432, 27, '', {
+      .text(24, 62, '', {
         fontFamily: GAME.MONO,
         fontSize: '11px',
         color: '#fbbf24',
       })
-      .setOrigin(0, 0.5)
+      .setOrigin(0, 0)
       .setDepth(DEPTH.hud);
 
     this.add
@@ -296,6 +297,8 @@ export class HudScene extends Phaser.Scene {
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
     this.livesText.setText(filled + empty);
+    const keys = [...gameState.keycards];
+    this.keycardText.setText(keys.length > 0 ? `KEY: ${keys.map((k) => k.toUpperCase()).join(',')}` : '');
   }
 
   private showToast(text: string): void {
@@ -320,6 +323,8 @@ export class HudScene extends Phaser.Scene {
 
   private pauseGame(): void {
     if (this.scene.isPaused(SCENES.GAME)) return;
+    const gameScene = this.scene.get(SCENES.GAME) as GameScene | undefined;
+    if (gameScene && !gameScene.canPause()) return;
     this.scene.pause(SCENES.GAME);
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelId });
   }

@@ -30,6 +30,7 @@ export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
   private selected = 0;
   private forging = false;
+  private forgeToken = 0;
   private forgeLabel!: Phaser.GameObjects.Text;
 
   constructor() {
@@ -39,6 +40,11 @@ export class LevelSelectScene extends Phaser.Scene {
   create(): void {
     this.cards = [];
     this.forging = false;
+    this.forgeToken += 1;
+
+    this.events.once('shutdown', () => {
+      this.forgeToken += 1;
+    });
 
     const theme = resolveTheme('cyber');
     createBackground(this, theme, GAME.WIDTH);
@@ -218,11 +224,12 @@ export class LevelSelectScene extends Phaser.Scene {
   private async launchForge(): Promise<void> {
     if (this.forging) return;
     this.forging = true;
+    const token = this.forgeToken;
     sfx.uiClick();
     this.forgeLabel.setText('Forging stage (AI + offline fallback)…').setColor('#ffd166');
 
     const { level, source } = await generateBonusLevel('cyber');
-    if (!this.scene.isActive()) return;
+    if (token !== this.forgeToken || !this.scene.isActive()) return;
 
     const taggedLevel: LevelDef = {
       ...level,

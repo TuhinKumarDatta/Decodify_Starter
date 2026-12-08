@@ -226,12 +226,13 @@ export class DecodedHero extends Player {
     return true;
   }
 
-  dashBounce(awayFromX: number): void {
+  dashBounce(awayFromX: number, time?: number): void {
     this.dashTimeLeft = 0;
     this.body.setAllowGravity(true);
     this.clearTint();
     const away = this.x < awayFromX ? -1 : 1;
-    this.body.setVelocity(away * 220, -340);
+    this.body.setVelocity(away * 260, -360);
+    if (time !== undefined) this.grantBriefInvuln(time, 350);
     this.refillMobility();
   }
 

@@ -32,12 +32,12 @@ export class CyberDrone extends Enemy {
     this.speed = options.speed ?? 85;
     this.points = 150;
 
+    scene.groups.enemies.add(this);
     this.body.setAllowGravity(false);
     this.body.setImmovable(true);
     this.body.setSize(22, 18);
     this.body.setOffset(5, 8);
     this.play('drone-hover');
-    scene.groups.enemies.add(this);
   }
 
   protected tick(_time: number, delta: number): void {

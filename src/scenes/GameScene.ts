@@ -21,6 +21,7 @@ import type { Player } from '@/entities/Player';
 import type { ShieldOrb } from '@/entities/ShieldOrb';
 import type { Spring } from '@/entities/Spring';
 import type { SwitchPad } from '@/entities/SwitchPad';
+import { BossCore } from '@/entities/enemies/BossCore';
 import type { CyberSaw } from '@/entities/enemies/CyberSaw';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState, type DeathCause } from '@/systems/GameState';
@@ -70,6 +71,7 @@ export class GameScene extends Phaser.Scene {
   private finished = false;
   private dying = false;
   private airCombo = 0;
+  private runToken = 0;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -90,6 +92,7 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.airCombo = 0;
+    this.runToken += 1;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -147,6 +150,17 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch(SCENES.HUD, { levelId: def.id });
     this.scene.bringToTop(SCENES.HUD);
 
+    const boss = this.groups.enemies
+      .getChildren()
+      .find((e): e is BossCore => e instanceof BossCore);
+    const hudScene = this.scene.get(SCENES.HUD);
+    hudScene.events.once('create', () => {
+      if (boss?.active) {
+        bus.emit('boss:changed', { name: boss.bossName, hp: boss.hp, maxHp: boss.maxHp });
+      }
+      bus.emit('keycard:changed', { keys: [...gameState.keycards] });
+    });
+
     bus.emit('level:started', {
       levelId: def.id,
       name: def.name,
@@ -163,6 +177,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.events.once('shutdown', () => {
+      this.runToken += 1;
       sfx.stopBgm();
       if (this.physics?.world?.isPaused) this.physics.world.resume();
       this.scene.stop(SCENES.HUD);
@@ -293,7 +308,9 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished && !this.dying && gameState.lives > 0) {
+        this.scene.restart({ levelId: this.levelDef.id });
+      }
     });
     this.input.keyboard?.on('keydown-M', () => {
       const muted = sfx.toggleMute();
@@ -305,20 +322,22 @@ export class GameScene extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
-      this.tuning.toggle();
+      const open = this.tuning.toggle();
+      if (open) this.scene.bringToTop(SCENES.GAME);
+      else this.scene.bringToTop(SCENES.HUD);
     });
   }
 
   private wireAiFeatures(): void {
+    const token = this.runToken;
     const npc = this.groups.npcs.getChildren()[0] as Npc | undefined;
     if (npc) {
       void fetchDynamicNpcLines(npc.npcName, this.levelDef, {
         deaths: gameState.levelDeaths,
         coins: gameState.coins,
       }).then((lines) => {
-        if (lines && npc.active && this.scene.isActive()) {
-          npc.setLines(lines);
-        }
+        if (token !== this.runToken || !npc.active || !this.scene.isActive()) return;
+        if (lines) npc.setLines(lines);
       });
     } else {
       bus.emit('ai:status', { status: 'ready', detail: 'AI Hint [H]' });
@@ -326,7 +345,7 @@ export class GameScene extends Phaser.Scene {
 
     if (gameState.levelDeaths >= 2) {
       this.time.delayedCall(900, () => {
-        if (this.scene.isActive() && !this.finished && !this.dying) {
+        if (token === this.runToken && this.scene.isActive() && !this.finished && !this.dying) {
           void this.triggerAdaptiveHint();
         }
       });
@@ -334,13 +353,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async triggerAdaptiveHint(): Promise<void> {
+    const token = this.runToken;
     const result = await fetchAdaptiveHint(
       this.levelDef,
       gameState.levelDeaths,
       gameState.lastDeathCause,
       Math.round(gameState.levelElapsedMs / 1000),
     );
-    if (this.scene.isActive() && !this.finished) {
+    if (token === this.runToken && this.scene.isActive() && !this.finished) {
       bus.emit('toast', { text: result.text });
     }
   }
@@ -475,19 +495,29 @@ export class GameScene extends Phaser.Scene {
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 20;
 
     if (dashingStrike || stomping) {
-      const defeated = enemy.takeStomp();
+      const outcome = enemy.takeStomp();
+      if (outcome === 'ignored') {
+        if (dashingStrike && hero) hero.dashBounce(enemy.x, this.time.now);
+        else {
+          player.bounce();
+          player.grantBriefInvuln(this.time.now, 250);
+        }
+        return;
+      }
+
       if (dashingStrike && hero) {
-        if (defeated) hero.refillMobility();
-        else hero.dashBounce(enemy.x);
+        if (outcome === 'killed') hero.refillMobility();
+        else hero.dashBounce(enemy.x, this.time.now);
       } else {
         player.bounce();
+        if (outcome === 'damaged') player.grantBriefInvuln(this.time.now, 350);
       }
 
       this.airCombo += 1;
       bus.emit('combo:changed', { count: this.airCombo });
       const comboMult = Math.min(4, this.airCombo);
 
-      if (defeated) {
+      if (outcome === 'killed') {
         sfx.stomp(this.airCombo);
         const dashBonus = dashingStrike ? 50 : 0;
         const total = (enemy.points + dashBonus) * comboMult;
@@ -562,6 +592,8 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    this.dying = true;
+    this.player.kill();
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
 
@@ -617,8 +649,12 @@ export class GameScene extends Phaser.Scene {
     this.scene.start(SCENES.RESULT, result);
   }
 
+  canPause(): boolean {
+    return !this.finished && !this.dying && gameState.lives > 0;
+  }
+
   private pauseGame(): void {
-    if (this.finished || this.dying) return;
+    if (!this.canPause()) return;
     this.scene.pause();
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
   }
