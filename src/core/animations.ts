@@ -25,6 +25,28 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
     6,
     -1,
   );
+
+  create(
+    scene,
+    'drone-hover',
+    [
+      { key: TEX.drone, frame: 0 },
+      { key: TEX.drone, frame: 1 },
+    ],
+    8,
+    -1,
+  );
+
+  create(
+    scene,
+    'boss-pulse',
+    [
+      { key: TEX.boss, frame: 0 },
+      { key: TEX.boss, frame: 1 },
+    ],
+    4,
+    -1,
+  );
 }
 
 function create(

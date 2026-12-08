@@ -112,3 +112,27 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(await activeScenes(page)).toContain('Hud');
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('judge shortcut U unlocks all 8 stages and boots World 3 cleanly', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(350);
+  await page.keyboard.press('KeyU');
+  await page.waitForTimeout(350);
+
+  await page.keyboard.press('Digit8');
+  await page.waitForFunction(
+    () => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      return game.scene.isActive('Game') && scene?.levelDef?.id === '3-2';
+    },
+    null,
+    { timeout: 8000 },
+  );
+
+  expect(await activeScenes(page)).toContain('Hud');
+  expect(errors, errors.join('\n')).toEqual([]);
+});

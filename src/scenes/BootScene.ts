@@ -7,6 +7,7 @@ import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
+import { sfx } from '@/systems/SoundManager';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -99,7 +100,7 @@ export class TitleScene extends Phaser.Scene {
       .setShadow(0, 6, '#00000055', 12);
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(centerX, 214, 'decode the kernel · 2 worlds · cyber-platformer', {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',
@@ -130,17 +131,17 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A/D move  ·  SPACE double-jump  ·  SHIFT/X dash  ·  S drop  ·  H hint  ·  M mute  ·  ~ tuning',
         {
           fontFamily: GAME.MONO,
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#dbe7ff',
         },
       )
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 28, 'Decodify 1.0   ·   R resets saved progress', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',
@@ -154,6 +155,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private play(): void {
+    sfx.uiClick();
     this.scene.start(SCENES.LEVEL_SELECT);
   }
 
@@ -163,7 +165,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText('Decodify 1.0   ·   R resets saved progress').setColor('#c9d6e8');
       });
       return;
     }

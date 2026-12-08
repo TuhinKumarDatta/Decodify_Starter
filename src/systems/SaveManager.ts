@@ -7,9 +7,21 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
+export type LevelRank = 'S' | 'A' | 'B';
+
 export interface BestEntry {
   coins: number;
   score: number;
+  timeMs?: number;
+  rank?: LevelRank;
+}
+
+const RANK_SCORE: Record<LevelRank, number> = { S: 3, A: 2, B: 1 };
+
+export function computeRank(deaths: number, elapsedMs: number): LevelRank {
+  if (deaths === 0 && elapsedMs <= 75_000) return 'S';
+  if (deaths <= 1 && elapsedMs <= 140_000) return 'A';
+  return 'B';
 }
 
 export interface SaveData {
@@ -117,9 +129,23 @@ export class SaveManager {
 
   recordBest(levelId: string, entry: BestEntry): void {
     const previous = this.data.best[levelId];
+    const bestTime =
+      entry.timeMs !== undefined
+        ? previous?.timeMs !== undefined
+          ? Math.min(previous.timeMs, entry.timeMs)
+          : entry.timeMs
+        : previous?.timeMs;
+    const bestRank =
+      entry.rank && previous?.rank
+        ? RANK_SCORE[entry.rank] >= RANK_SCORE[previous.rank]
+          ? entry.rank
+          : previous.rank
+        : entry.rank ?? previous?.rank;
     this.data.best[levelId] = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
+      ...(bestTime !== undefined ? { timeMs: bestTime } : {}),
+      ...(bestRank !== undefined ? { rank: bestRank } : {}),
     };
     this.persist();
   }

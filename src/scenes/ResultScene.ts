@@ -27,8 +27,14 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(DEPTH.background);
 
+    const heading = !complete
+      ? 'GAME OVER'
+      : next
+        ? 'LEVEL COMPLETE'
+        : 'DECODIFY COMPLETE!';
+
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
+      .text(GAME.WIDTH / 2, 118, heading, {
         fontFamily: GAME.FONT,
         fontSize: '54px',
         fontStyle: 'bold',
@@ -48,18 +54,39 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    if (complete && data.rank) {
+      const rankColors = { S: '#ffd166', A: '#7ef2d0', B: '#93c5fd' };
+      this.add
+        .text(GAME.WIDTH / 2, 204, `RANK ${data.rank}`, {
+          fontFamily: GAME.MONO,
+          fontSize: '15px',
+          fontStyle: 'bold',
+          color: rankColors[data.rank],
+          backgroundColor: '#0b1220aa',
+          padding: { x: 10, y: 3 },
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+    }
+
+    const timeStr =
+      data.elapsedMs !== undefined ? `${(data.elapsedMs / 1000).toFixed(1)}s` : '--';
+
     const lines = complete
       ? [
-          `Coins collected   ${data.coins}`,
+          `Coins collected   ${data.coins}   ·   Shards ${data.shards ?? 0}`,
           `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
+          `Clear time        ${timeStr}   ·   Lives ${data.lives}`,
         ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+      : [
+          `Coins collected   ${data.coins}   ·   Shards ${data.shards ?? 0}`,
+          `Score             ${data.score}`,
+        ];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 224, lines.join('\n'), {
         fontFamily: GAME.MONO,
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#dbe7ff',
         align: 'center',
         lineSpacing: 8,
@@ -68,11 +95,12 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     if (complete && best) {
+      const bestTimeStr = best.timeMs !== undefined ? `  ·  ${(best.timeMs / 1000).toFixed(1)}s` : '';
       this.add
         .text(
           GAME.WIDTH / 2,
           316,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
+          `best on this level   ${best.coins} coins  ·  ${best.score} pts${bestTimeStr}`,
           {
             fontFamily: GAME.MONO,
             fontSize: '13px',

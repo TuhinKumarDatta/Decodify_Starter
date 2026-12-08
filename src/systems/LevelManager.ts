@@ -5,6 +5,7 @@ import { TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
+import { gameState } from '@/systems/GameState';
 import { tileCenter } from '@/utils/math';
 import type { GameScene } from '@/scenes/GameScene';
 import type { Goal } from '@/entities/Goal';
@@ -154,6 +155,17 @@ export class LevelManager {
 
   private spawnObjects(): void {
     for (const spec of this.def.objects ?? []) {
+      const pickupId = `${spec.type}@${spec.x},${spec.y}`;
+      if (
+        (spec.type === 'coin' ||
+          spec.type === 'shard.data' ||
+          spec.type === 'item.keycard' ||
+          spec.type === 'power.shield') &&
+        gameState.isPickupCollected(pickupId)
+      ) {
+        continue;
+      }
+
       const world = {
         ...spec,
         x: tileCenter(spec.x, this.tileSize),
@@ -162,6 +174,7 @@ export class LevelManager {
 
       const object = createEntity(this.scene, world);
       if (!object) continue;
+      object.setData('pickupId', pickupId);
       this.spawned.push(object);
 
       if (spec.type === 'goal') this.goal = object as Goal;

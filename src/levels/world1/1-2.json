@@ -186,6 +186,16 @@
       "y": 14
     },
     {
+      "type": "shard.data",
+      "x": 36,
+      "y": 8
+    },
+    {
+      "type": "checkpoint",
+      "x": 41,
+      "y": 14
+    },
+    {
       "type": "enemy.walker",
       "x": 14,
       "y": 14
